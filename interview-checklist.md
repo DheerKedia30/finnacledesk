@@ -35,11 +35,11 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
+1. Module 1 : Architecture: Inner function with @retry handles API calls and retries; outer function tracks total time and converts retry exhaustion to GeminiAPIError.
 2.
 3.
-4.
-5.
+4. Module 1 : On failure/limits: Tenacity retries automatically 3 times with exponential backoff (1s, 2s, 4s max wait); after 3 failures raises GeminiAPIError which handler.py converts to a friendly message.
+5. Module 1 : Data to model: Only the user's message text and system instruction go to Gemini; no employee IDs, names, or history (Module 1 ignores history).
 6.
-7.
-8.
+7. Module 1 : Cost and speed: One answer costs based on token counts (44 input + 38 output = 82 tokens in test); typical response takes 1-2 seconds including network round trip.
+8. Module 1 : What I built and how: Implemented call_gemini() following G.U.I.D.E. workflow: asked 6 questions about edge cases, wrote requirements with 5 FRs and 2 guardrails, planned execution (1 file, 7 steps), implemented with retry decorator, tested (6 unit tests + CLI + 7 integration checks), documented every decision in audit.md, committed with clean key check.
