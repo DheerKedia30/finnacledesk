@@ -1,6 +1,6 @@
 # Module 3b: Current State
 
-**Current stage:** Finish (Deploy phase)
+**Current stage:** Complete
 
 ## Stages completed
 - [x] Start
@@ -8,9 +8,7 @@
 - [x] Execution plan
 - [x] Code generation plan
 - [x] Code and test run
-
-## Stages remaining
-- [ ] Finish
+- [x] Finish
 - [ ] Code generation plan
 - [ ] Code and test run
 - [ ] Finish
