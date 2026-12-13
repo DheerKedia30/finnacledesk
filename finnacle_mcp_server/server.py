@@ -5,8 +5,10 @@ the tool's name, its description (the docstring) and its inputs (the parameters)
 so write the description for the model: what the tool returns, and in what format.
 """
 
+import csv
 import json
 import logging
+from pathlib import Path
 from typing import Annotated
 
 from dotenv import load_dotenv
@@ -52,3 +54,95 @@ def search_handbook(
 
 
 # Module 3a: add the get_my_expense_claims tool below this line.
+
+
+class GetMyExpenseClaimsInput(BaseModel):
+    """The checked input of get_my_expense_claims. No fields: the model cannot name an employee."""
+    pass
+
+
+def read_expense_claims(asker_id: str) -> list[dict]:
+    """Read and filter expense_claims.csv to return only the claims of the given employee.
+    
+    Returns claims sorted by submitted_on date, newest first.
+    """
+    csv_path = Path(__file__).parent.parent / "data" / "expense_claims.csv"
+    
+    if not csv_path.exists():
+        raise FileNotFoundError(f"Expense claims data file not found: {csv_path}")
+    
+    claims = []
+    with open(csv_path, encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            if row["employee_id"] == asker_id:
+                claim = {
+                    "claim_id": row["claim_id"],
+                    "employee_id": row["employee_id"],
+                    "expense_date": row["expense_date"],
+                    "vendor": row["vendor"],
+                    "category": row["category"],
+                    "amount": int(row["amount"]),
+                    "status": row["status"],
+                    "submitted_on": row["submitted_on"],
+                }
+                claims.append(claim)
+    
+    # Sort by submitted_on, newest first (reverse chronological)
+    claims.sort(key=lambda c: c["submitted_on"], reverse=True)
+    
+    return claims
+
+
+@mcp.tool()
+def get_my_expense_claims(ctx: Context) -> str:
+    """Retrieve all expense claims submitted by the employee who is asking.
+    
+    This tool returns the complete history of expense claims for the authenticated employee.
+    The desk automatically identifies who is asking - the AI model provides no input.
+    
+    **Input:** None. This tool takes no parameters. The employee is identified by the system.
+    
+    **Returns:** A JSON array of expense claim objects, sorted by submission date (newest first).
+    
+    **Each claim object contains these fields:**
+    - claim_id (string): Unique claim identifier, format "EXP-NNNN", e.g. "EXP-0033"
+    - employee_id (string): Employee identifier, format "ENNNN", e.g. "E017"
+    - expense_date (string): Date of the expense in YYYY-MM-DD format, e.g. "2026-12-07"
+    - vendor (string): Name of the vendor or merchant, e.g. "The Bay Leaf"
+    - category (string): Expense category, e.g. "meal", "local_conveyance", "client_entertainment"
+    - amount (integer): Expense amount in rupees (₹), e.g. 4200 means ₹4,200
+    - status (string): Current claim status, e.g. "pending", "approved", "rejected"
+    - submitted_on (string): Submission date in YYYY-MM-DD format, e.g. "2026-12-08"
+    
+    **Example response structure:**
+    ```json
+    [
+      {
+        "claim_id": "EXP-0033",
+        "employee_id": "E017",
+        "expense_date": "2026-12-07",
+        "vendor": "The Bay Leaf",
+        "category": "client_entertainment",
+        "amount": 4200,
+        "status": "pending",
+        "submitted_on": "2026-12-08"
+      }
+    ]
+    ```
+    
+    **Empty result:** If the employee has no claims, returns an empty array: `[]`
+    
+    **Privacy:** This tool only returns claims belonging to the authenticated employee.
+    It is impossible to retrieve another employee's claims through this tool.
+    """
+    asker_id = getattr(ctx.request_context.meta, "asker_id", None)
+    
+    if asker_id is None:
+        raise ValueError("No asker_id in request metadata. Cannot determine who is asking.")
+    
+    logger.info("get_my_expense_claims called by %s", asker_id)
+    
+    claims = read_expense_claims(asker_id)
+    return json.dumps(claims, ensure_ascii=False)
+
